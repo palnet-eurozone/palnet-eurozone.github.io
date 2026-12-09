@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palnet Eurozone (Co-op HOSTers) — PS2 DNAS Replacement</title>
+<style>
+  :root {
+    --void-blue: #0a1a2e;
+    --void-blue-deep: #050b14;
+    --orb-glow: #00d4ff;
+    --orb-dim: #004466;
+    --grid: #0f1a26;
+    --text-main: #cfe3f5;
+    --text-dim: #6b8ba6;
+    --accent: #00a8ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    height: 100%;
+  }
+
+  body {
+    width: 100%;
+    min-height: 100vh;
+    overflow-y: auto; /* scrollable with mouse wheel */
+    background: linear-gradient(to bottom, #000000, #1a1a1a, #ffffff);
+    background-attachment: fixed;
+    color: var(--text-main);
+    font-family: "Courier New", Courier, monospace;
+    letter-spacing: 0.2px;
+    padding-bottom: 60px;
+  }
+
+  /* ---------- Ghostly blue void background ---------- */
+  .void {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(0, 120, 255, 0.08) 0%, transparent 45%),
+      radial-gradient(circle at 80% 70%, rgba(0, 80, 160, 0.06) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(0, 60, 120, 0.04) 0%, transparent 55%);
+    background-color: var(--void-blue-deep);
+  }
+
+  /* Floating blue orbs — the only light */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 212, 255, 0.35) 0%, rgba(0, 100, 150, 0.1) 45%, transparent 70%);
+    box-shadow: 0 0 40px rgba(0, 212, 255, 0.25), 0 0 80px rgba(0, 212, 255, 0.12);
+    pointer-events: none;
+    z-index: -1;
+    animation: float 12s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.6; }
+    33% { transform: translate(15px, -20px) scale(1.1); opacity: 0.85; }
+    66% { transform: translate(-10px, 15px) scale(0.9); opacity: 0.5; }
+  }
+
+  .orb:nth-child(1) { left: 10%; top: 20%; width: 220px; height: 220px; animation-delay: 0s; }
+  .orb:nth-child(2) { left: 75%; top: 35%; width: 160px; height: 160px; animation-delay: 3s; }
+  .orb:nth-child(3) { left: 40%; top: 75%; width: 260px; height: 260px; animation-delay: 6s; }
+  .orb:nth-child(4) { left: 10%; top: 70%; width: 140px; height: 140px; animation-delay: 9s; }
+  .orb:nth-child(5) { left: 80%; top: 15%; width: 200px; height: 200px; animation-delay: 1.5s; }
+
+  /* ---------- Spreadsheet grid ---------- */
+  .sheet {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 30px 20px;
+    background: var(--void-blue);
+    border: 2px solid var(--grid);
+    box-shadow: inset 0 0 60px rgba(0, 60, 120, 0.15);
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--grid);
+    padding-bottom: 12px;
+  }
+
+  .sheet-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--orb-glow);
+    text-shadow: 0 0 10px rgba(0, 212, 255, 0.35);
+  }
+
+  .sheet-subtitle {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  .status-badge {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 8px;
+    background: rgba(0, 168, 255, 0.1);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Grid columns like spreadsheet headers */
+  .col-headers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 2px;
+    margin-bottom: 8px;
+    border-bottom: 2px solid var(--grid);
+  }
+
+  .col-cell {
+    padding: 8px 6px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    border-right: 1px solid var(--grid);
+    border-bottom: 1px solid var(--grid);
+    background: var(--void-blue-deep);
+    text-align: center;
+  }
+
+  /* Rows */
+  .row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 2px;
+    border-bottom: 1px solid var(--grid);
+  }
+
+  .row-cell {
+    padding: 12px 8px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--text-main);
+    border-right: 1px solid var(--grid);
+    background: #070c14;
+  }
+
+  .row-cell:nth-child(odd) { background: #050a10; }
+
+  .row-cell b {
+    color: var(--accent);
+  }
+
+  .row-cell .label {
+    color: var(--text-dim);
+    font-size: 0.78rem;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* Highlight cells */
+  .highlight {
+    color: var(--orb-glow);
+    text-shadow: 0 0 8px rgba(0, 212, 255, 0.3);
+  }
+
+  .welcome {
+    color: #7ed321;
+  }
+
+  .blocked {
+    color: #ff4d4d;
+  }
+
+  /* ---------- Content panels ---------- */
+  .panel {
+    margin-top: 30px;
+    border: 1px solid var(--grid);
+    background: #040910;
+  }
+
+  .panel-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--grid);
+    font-weight: bold;
+    color: var(--orb-glow);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .panel-body {
+    padding: 16px 20px;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--text-main);
+  }
+
+  .panel-body p { margin-bottom: 12px; }
+
+  .panel-body b.staff { color: #ff8c42; }
+  .panel-body b.player { color: #7aa9c2; }
+  .panel-body b.host { color: #7ed321; }
+
+  .steps ol { margin-left: 20px; margin-bottom: 10px; }
+  .steps li { margin-bottom: 8px; font-size: 0.82rem; }
+
+  .callout {
+    margin-top: 16px;
+    padding: 14px;
+    background: rgba(0, 168, 255, 0.08);
+    border-left: 3px solid var(--accent);
+    font-size: 0.82rem;
+    color: var(--text-main);
+  }
+
+  .void-note {
+    margin-top: 18px;
+    padding: 14px;
+    background: #02050a;
+    border-left: 3px solid var(--accent);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 40px;
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    border-top: 1px solid var(--grid);
+    padding-top: 14px;
+  }
+
+  .footer a { color: var(--orb-glow); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  /* Mobile tweaks */
+  @media (max-width: 700px) {
+    .sheet { margin: 20px 12px; padding: 18px 10px; }
+    .sheet-header { flex-direction: column; gap: 8px; align-items: flex-start; }
+    .sheet-subtitle { margin-left: 0; text-align: left; margin-top: 6px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="void"></div>
+
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+  <div class="orb"></div>
+
+  <main class="sheet">
+    <header class="sheet-header">
+      <div class="sheet-title">PALNET EUROZONE</div>
+      <div class="sheet-subtitle">
+        Co-op HOSTers<br>
+        PS2 DNAS Replacement<br>
+        https://palnet-eurozone.github.io<br>
+        <span class="status-badge">STATUS: UPCOMING</span>
+      </div>
+    </header>
+
+    <!-- Spreadsheet grid headers -->
+    <div class="col-headers">
+      <div class="col-cell">Community</div>
+      <div class="col-cell">Schedule</div>
+      <div class="col-cell">Timezone</div>
+      <div class="col-cell">Main Server</div>
+      <div class="col-cell">VPN</div>
+    </div>
+
+    <div class="row">
+      <div class="row-cell"><span class="label">Community</span>Palnet Eurozone (Co-op HOSTers)</div>
+      <div class="row-cell"><span class="label">Schedule</span>Daily 19:00 CET<br>Evenings &amp; Weekends</div>
+      <div class="row-cell"><span class="label">Timezone</span>Central European Time</div>
+      <div class="row-cell"><span class="label">Main Server</span>VPS Czech Republic (Prague)</div>
+      <div class="row-cell"><span class="label">VPN</span>Windscribe (free tier)</div>
+    </div>
+
+    <!-- Launch titles -->
+    <div class="col-headers" style="margin-top: 26px;">
+      <div class="col-cell">Launch Titles</div>
+      <div class="col-cell">Planned</div>
+      <div class="col-cell">Anti-Cheat</div>
+      <div class="col-cell">Funding</div>
+      <div class="col-cell">Access</div>
+    </div>
+
+    <div class="row">
+      <div class="row-cell"><span class="label">Launch</span><span class="highlight">Hardware Online Arena (PAL)</span><br><span class="highlight">Tony Hawk's Pro Skater 4 (PAL)</span></div>
+      <div class="row-cell"><span class="label">Planned</span>NHL 2005 (PAL)<br>FlatOut 2<br>Champions of Norrath<br>Syphon Filter (co-op)</div>
+      <div class="row-cell"><span class="label">Anti-Cheat</span>SUPERVISOR Middleware</div>
+      <div class="row-cell"><span class="label">Funding</span>Self-funded<br>No donations</div>
+      <div class="row-cell"><span class="label">Access</span>Accounts only<br>No guests</div>
+    </div>
+
+    <!-- Management panel -->
+    <div class="panel">
+      <div class="panel-header">Management &amp; Supervision</div>
+      <div class="panel-body">
+        <p><b class="host">Host:</b> Markhoss</p>
+        <p>This server is managed and supervised by <b class="staff">Markhoss</b>, and sometimes by <b class="player">YoungDogg</b> — but YoungDogg is just a player.</p>
+        <p>We need staff that's trusted. We don't want to give hope, because we only select ourselves.</p>
+        <p>The ones who play the most will get the biggest chance.</p>
+        <p>This could take days, weeks and months or even years — but the dedication is worth it! :-)</p>
+      </div>
+    </div>
+
+    <!-- Game list panel -->
+    <div class="panel">
+      <div class="panel-header">PAL Game Catalogue</div>
+      <div class="panel-body">
+        <p><b class="highlight">SCES-50332</b> — Hardware Online Arena (PAL) — Upcoming</p>
+        <p><b class="highlight">SCES-51578</b> — Tony Hawk's Pro Skater 4 (PAL) — Upcoming</p>
+        <p><b class="highlight">SCES-52039</b> — NHL 2005 (PAL) — Planned reactivation</p>
+        <p><b class="highlight">FlatOut 2</b> — Planned</p>
+        <p><b class="highlight">Champions of Norrath</b> — Planned</p>
+        <p><b class="highlight">Syphon Filter (co-op game)</b> — Planned</p>
+        <p style="color: var(--text-dim); font-size: 0.8rem;">No guests allowed. Accounts only. PC + PS2 required at all times.</p>
+      </div>
+    </div>
+
+    <!-- Connection flow panel -->
+    <div class="panel">
+      <div class="panel-header">How to Play — Step by Step</div>
+      <div class="panel-body steps">
+        <p><b class="highlight">You must own a PC.</b> Even a regular old laptop from around 2010 works fine — nothing fancy is needed. Just make sure either your PC <b>or</b> your PS2 has an <b>Ethernet port</b> (wired network port).</p>
+
+        <ol>
+          <li><b>Get a PC.</b> Any old laptop (even from ~2010) is enough. You also need a PlayStation 2 console.</li>
+          <li><b>Ethernet port.</b> Your PC or your PS2 must have a wired Ethernet port so you can connect to the internet.</li>
+          <li><b>PS2 Network Adapter (FAT only).</b> If you have a PS2 FAT console, you need the PS2 Network Adapter to go online. If you have a PS2 Slim, the network port is already built-in — no adapter needed.</li>
+          <li><b>Windscribe VPN (free tier).</b> Download and install Windscribe on your PC. The <b>free tier is enough</b> — you do <b>not</b> need to pay anything. The VPN only needs to be active on your PC and PS2 while you are playing.</li>
+          <li><b>Activate the VPN first.</b> Turn on Windscribe on your PC and connect to the assigned IP address.</li>
+          <li><b>Open the anti-cheat supervisor program.</b> Keep the VPN running and open the Anti-Cheat SUPERVISOR Middleware program. It forces a protected state that cannot be powered off by anyone else while you play.</li>
+          <li><b>Turn on the PS2.</b> Power on your PlayStation 2 console.</li>
+          <li><b>Access the VPN IP.</b> From your PC or PS2, access the VPN IP address.</li>
+          <li><b>Type your username.</b> On the PC, enter your username.</li>
+          <li><b>Account authentication + captcha.</b> Your account is authenticated and scanned through captcha.</li>
+          <li><b>DNAS connection activated.</b> Once authenticated, the DNAS connection is turned on.</li>
+          <li><b>One-time registration.</b> You register only once. After that, verification happens every session.</li>
+          <li><b>Login toggle or autofill.</b> Your login can be toggled or autofilled so you don't have to type it every time.</li>
+          <li><b>Play on PS2.</b> You are now connected — playing from the PS2 side is easy and accessible.</li>
+        </ol>
+
+        <div class="callout">
+          <b>Important:</b> You must keep <b>both your PC and your PS2 online at all times</b> while playing. The Anti-Cheat SUPERVISOR Middleware supervises the connection so that essentially no one can cheat. There are <b>no guests</b> — every player needs a username/password account.
+        </div>
+      </div>
+    </div>
+
+    <!-- Region policy panel -->
+    <div class="panel">
+      <div class="panel-header">Region Policy</div>
+      <div class="panel-body">
+        <p><span class="welcome">✔ Welcome:</span> United Kingdom, Czech Republic, Brazil, Australia, New Zealand, Japan (NTSC-J)</p>
+        <p><span class="blocked">✘ Blocked:</span> United States, Canada</p>
+        <p>Brazilians welcome — even though you have your own home at Cristian's DNS :-) ^_^</p>
+        <p>Connect via <b>Windscribe VPN</b> — works on any device. Central point in Europe.</p>
+      </div>
+    </div>
+
+    <!-- Hosting panel -->
+    <div class="panel">
+      <div class="panel-header">Hosting (Upcoming)</div>
+      <div class="panel-body">
+        <p><b class="host">Host:</b> Markhoss — self-funded, no donations accepted.</p>
+        <p>Main server: <b>VPN-based VPS in Czech Republic (Prague)</b>.</p>
+        <p><b>2 sub-servers</b> planned for capacity.</p>
+        <p>Cannot be hosted from bedroom/living room long-term — too many players eventually.</p>
+        <p>Local dev on <b>Zimaboard</b>; production on VPS.</p>
+      </div>
+    </div>
+
+    <!-- Schedule panel -->
+    <div class="panel">
+      <div class="panel-header">Session Schedule</div>
+      <div class="panel-body">
+        <p>Played every possible evening and weekend.</p>
+        <p><b class="highlight">Time:</b> 19:00 CET (Central European Time)</p>
+        <p>Storyline games are supported.</p>
+        <p>Discord group: coming soon.</p>
+      </div>
+    </div>
+
+    <div class="void-note">
+      PAL / NTSC-J / NTSC-U/C (UK only) titles accepted. US &amp; Canada blocked at network level via Windscribe VPN IP geolocation. DNAS replacement server runs on VPN — not exposed to the public internet.
+    </div>
+
+    <div class="footer">
+      Palnet Eurozone (Co-op HOSTers) &middot; PS2 DNAS Replacement &middot; Self-funded, no donations accepted<br>
+      Hosted &amp; managed by Markhoss &middot; YoungDogg (player only) &middot; Status: Upcoming
+    </div>
+  </main>
+
+</body>
+</html>
