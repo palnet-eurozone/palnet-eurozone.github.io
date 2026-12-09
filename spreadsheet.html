@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palnet Eurozone — PAL Game DNAS Spreadsheet</title>
+<style>
+  :root {
+    --void-blue: #0a1a2e;
+    --void-blue-deep: #050b14;
+    --orb-glow: #00d4ff;
+    --grid: #0f1a26;
+    --text-main: #cfe3f5;
+    --text-dim: #6b8ba6;
+    --accent: #00a8ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    height: 100%;
+  }
+
+  body {
+    width: 100%;
+    min-height: 100vh;
+    overflow-y: auto;
+    background: linear-gradient(to bottom, #000000, #1a1a1a, #ffffff);
+    background-attachment: fixed;
+    color: var(--text-main);
+    font-family: "Courier New", Courier, monospace;
+    letter-spacing: 0.2px;
+    padding-bottom: 60px;
+  }
+
+  .void {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(0, 120, 255, 0.08) 0%, transparent 45%),
+      radial-gradient(circle at 80% 70%, rgba(0, 80, 160, 0.06) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(0, 60, 120, 0.04) 0%, transparent 55%);
+    background-color: var(--void-blue-deep);
+  }
+
+  .snow-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.15;
+    background-image:
+      radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1px),
+      radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+      radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+    background-size: 60px 60px, 40px 40px, 30px 30px;
+    background-position: 0 0, 30px 30px, 15px 15px;
+  }
+
+  .sheet {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 40px auto;
+    padding: 30px 20px;
+    background: var(--void-blue);
+    border: 2px solid var(--grid);
+    box-shadow: inset 0 0 60px rgba(0, 60, 120, 0.15);
+  }
+
+  .sheet-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--grid);
+    padding-bottom: 12px;
+  }
+
+  .sheet-title {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--orb-glow);
+    text-shadow: 0 0 10px rgba(0, 212, 255, 0.35);
+  }
+
+  .sheet-subtitle {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  .status-badge {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 8px;
+    background: rgba(0, 168, 255, 0.1);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Spreadsheet table */
+  .spreadsheet {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.85rem;
+  }
+
+  .spreadsheet th {
+    background: var(--void-blue-deep);
+    color: var(--orb-glow);
+    border: 1px solid var(--grid);
+    padding: 8px 6px;
+    text-align: left;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    position: sticky;
+    top: 0;
+  }
+
+  .spreadsheet td {
+    border: 1px solid var(--grid);
+    padding: 8px 6px;
+    vertical-align: top;
+    line-height: 1.4;
+  }
+
+  .spreadsheet tr:nth-child(even) td {
+    background: #050a10;
+  }
+
+  .spreadsheet tr:hover td {
+    background: #0a1a2e;
+  }
+
+  /* Text emphasis markings (no colors) */
+  .bold { font-weight: bold; }
+  .italic { font-style: italic; }
+  .underline { text-decoration: underline; }
+
+  /* Status emphasis */
+  .yes { font-weight: bold; }
+  .no { font-style: italic; }
+  .pending { text-decoration: underline; }
+
+  /* Region emphasis */
+  .pal { font-weight: bold; }
+  .ntsc { font-style: italic; }
+
+  .void-note {
+    margin-top: 18px;
+    padding: 14px;
+    background: #02050a;
+    border-left: 3px solid var(--accent);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    font-style: italic;
+  }
+
+  .source-note {
+    margin-top: 10px;
+    padding: 10px;
+    background: #02050a;
+    border-left: 3px solid var(--orb-glow);
+    font-size: 0.8rem;
+    color: var(--text-main);
+  }
+
+  .source-note a { color: var(--orb-glow); text-decoration: underline; }
+
+  .footer {
+    margin-top: 40px;
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    border-top: 1px solid var(--grid);
+    padding-top: 14px;
+  }
+
+  .footer a { color: var(--orb-glow); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 900px) {
+    .sheet { margin: 20px 12px; padding: 18px 10px; }
+    .spreadsheet { font-size: 0.7rem; }
+    .spreadsheet th, .spreadsheet td { padding: 4px 3px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="void"></div>
+  <div class="snow-overlay"></div>
+
+  <main class="sheet">
+    <header class="sheet-header">
+      <div class="sheet-title">PALNET EUROZONE — PAL GAME DNAS SPREADSHEET</div>
+      <div class="sheet-subtitle">
+        Sourced from Excelsheet.ods (PS2 Online Community)<br>
+        https://palnet-eurozone.github.io/<br>
+        <span class="status-badge">STATUS: UPCOMING</span>
+      </div>
+    </header>
+
+    <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 14px;">
+      All <span class="bold">49 PAL region titles</span> from the community DNAS spreadsheet.
+      Markings: <span class="bold">bold</span> = yes/active &nbsp; <span class="italic">italics</span> = no/inactive &nbsp; <span class="underline">underlined</span> = pending/bypass required.
+    </p>
+
+    <table class="spreadsheet">
+      <thead>
+        <tr>
+          <th>Game Title</th>
+          <th>Playable w/ DNS</th>
+          <th>DNS Address</th>
+          <th>Host</th>
+          <th>Game ID</th>
+          <th>Region</th>
+          <th>Cross-Region</th>
+          <th>Cooperative</th>
+          <th>Players</th>
+          <th>DNAS / Bypass Status</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="bold">AFL Premiership 2005 [PAL-AUS]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SCES_534.49</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES</td>
+          <td>YES</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Amplitude [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_517.06</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>4</td>
+          <td class="italic">F7DC0006</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Area 51 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_525.70</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/YES/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Battlefield 2: Modern Combat (v1.00) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>128.140.0.23</td>
+          <td>GameSpy</td>
+          <td>SLES_537.29</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Battlefield 2: Modern Combat (v2.01) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>128.140.0.23</td>
+          <td>GameSpy</td>
+          <td>SLES_537.29</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Battlefield 2: Modern Combat [PAL]</td>
+          <td class="yes">YES</td>
+          <td>128.140.0.23</td>
+          <td>GameSpy</td>
+          <td>SLES_537.30</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Burnout 3: Takedown (Fr,De,It) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or EA Nation</td>
+          <td>EA Games</td>
+          <td>SLES_525.85</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Burnout 3: Takedown (Nl,En,Es,Sv) [PAL-AUS]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or EA Nation</td>
+          <td>EA Games</td>
+          <td>SLES_525.84</td>
+          <td class="pal">PAL (AUS)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Call of Duty 2: Big Red One (Fr,Es,It) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_534.16</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>16</td>
+          <td>—</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Call of Duty 3 (Fr,Es,It) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>DemonWare</td>
+          <td>SLES_541.67</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/YES/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Call of Duty: Finest Hour (Fr,Es,It) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_527.83</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>16</td>
+          <td>—</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Cold Winter (En,Fr,Es,It) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_529.63</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/YES/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Colin McRae Rally 2005 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_526.36</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>8</td>
+          <td class="italic">05C3F8E1</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Conflict: Global Storm [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_525.73</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Crash 'N' Burn (Online Public Beta) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>TLES_523.39</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>16</td>
+          <td class="italic">23985D8D</td>
+          <td class="bold">NATIVE</td>
+          <td>Public Beta</td>
+        </tr>
+        <tr>
+          <td class="bold">Everquest Online Adventures [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or 5.161.217.188</td>
+          <td>SOE</td>
+          <td>SCES_516.48</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/YES/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Formula One 2005 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_530.33</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="italic">10</td>
+          <td class="no">NO</td>
+          <td class="italic">Click here!</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region field contains numeric value</td>
+        </tr>
+        <tr>
+          <td class="bold">Hardware: Online Arena [PAL-KO]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCKA_140.01</td>
+          <td class="pal">PAL (KO)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/YES/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled, Korean PAL</td>
+        </tr>
+        <tr>
+          <td class="bold underline">Hardware: Online Arena [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_515.93</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/YES/NO</td>
+          <td class="bold underline">BYPASS REQ.</td>
+          <td>Launch title — Palnet Eurozone anchor game</td>
+        </tr>
+        <tr>
+          <td class="bold">Heroes of the Pacific [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_534.41</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES (2)</td>
+          <td class="italic">NO/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">IndyCar Series 2005 (En,Fr,De,Es,It) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_522.98</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Jak X: Combat Racing [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>Sony</td>
+          <td>SCES_532.86</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES (2)</td>
+          <td>Server emulated by Horizon Server and R&amp;C Online Staff.</td>
+          <td class="bold">NATIVE</td>
+          <td>Server emulated</td>
+        </tr>
+        <tr>
+          <td class="bold">Killzone (Online Public Beta) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>TCES_520.04</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/YES/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Public Beta</td>
+        </tr>
+        <tr>
+          <td class="bold">Metal Gear Solid 3: Subsistence [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or MGO</td>
+          <td>Konami</td>
+          <td>SLES_820.43</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>8</td>
+          <td>—</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Metal Gear Solid 3: Subsistence Online Beta [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or MGO</td>
+          <td>Konami</td>
+          <td>TLES_820.43</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>8</td>
+          <td>—</td>
+          <td class="bold">NATIVE</td>
+          <td>Online Beta</td>
+        </tr>
+        <tr>
+          <td class="bold">Midnight Club II [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_510.54</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>8</td>
+          <td>—</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Pool Shark 2 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_527.73</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="italic">2</td>
+          <td class="no">NO</td>
+          <td class="italic">SLES_527.73</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region field contains numeric value</td>
+        </tr>
+        <tr>
+          <td class="bold">Pro Evolution Soccer 5 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>Konami</td>
+          <td>SLES_542.03</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES</td>
+          <td class="no">NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Pro Evolution Soccer 6 (France) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>Konami</td>
+          <td>SLES_543.60</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES</td>
+          <td class="no">NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Pro Evolution Soccer 6 (Germany) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>Konami</td>
+          <td>SLES_543.61</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES</td>
+          <td class="no">NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Pro Evolution Soccer 6 (Italian, Polish) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>Konami</td>
+          <td>SLES_542.04</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES</td>
+          <td class="no">NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Pro Evolution Soccer 6 (Spain) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>Konami</td>
+          <td>SLES_543.62</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES</td>
+          <td class="no">NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Pro Evolution Soccer 6 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>Konami</td>
+          <td>SLES_542.03</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES</td>
+          <td class="no">NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Ratchet &amp; Clank 3 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_524.56</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES (2)</td>
+          <td class="italic">YES/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Ratchet: Gladiator [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_532.85</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="no">NO</td>
+          <td class="no">NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Rogue Trooper [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_529.21</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="bold">YES</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region enabled</td>
+        </tr>
+        <tr>
+          <td class="bold">Serious Sam: Next Encounter [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_524.50</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="italic">8</td>
+          <td class="no">NO</td>
+          <td class="italic">SLES_524.50</td>
+          <td class="bold">NATIVE</td>
+          <td>Cross-region field contains numeric value</td>
+        </tr>
+        <tr>
+          <td class="bold">Socom II: US NAVY SEALs [PAL-AU]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_523.06</td>
+          <td class="pal">PAL (AU)</td>
+          <td class="no">NO</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/YES/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>Australian PAL</td>
+        </tr>
+        <tr>
+          <td class="bold underline">Socom II: US NAVY SEALs [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_519.04</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="no">NO</td>
+          <td class="italic">YES/YES/NO</td>
+          <td class="bold underline">BYPASS REQ.</td>
+          <td>Launch title — Palnet Eurozone anchor game</td>
+        </tr>
+        <tr>
+          <td class="bold underline">Socom: US NAVY SEALs [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_516.18</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>16</td>
+          <td>Server emulated by PSRewired (Tutorial)</td>
+          <td class="bold underline">BYPASS REQ.</td>
+          <td>Launch title — Palnet Eurozone anchor game</td>
+        </tr>
+        <tr>
+          <td class="bold">Spy vs. Spy [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_530.78</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>4</td>
+          <td class="italic">6A31FB5C</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold underline">Syphon Filter: The Omega Strain [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_520.33</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES</td>
+          <td class="no">NO</td>
+          <td class="bold underline">BYPASS REQ.</td>
+          <td>Co-op title — Palnet Eurozone planned</td>
+        </tr>
+        <tr>
+          <td class="bold">TOCA Race Driver 2 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_526.37</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>8</td>
+          <td class="italic">EE5EF293</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Trivial Pursuit: Unhinged (Spain) [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_525.44</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES (2)</td>
+          <td class="italic">NO/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Trivial Pursuit: Unhinged [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_525.04</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="yes">YES (2)</td>
+          <td class="italic">NO/NO/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">Warhammer 40,000: Fire Warrior [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_509.58</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td class="no">NO</td>
+          <td class="italic">NO/YES/NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold">World Championship Snooker 2004 [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian</td>
+          <td>GameSpy</td>
+          <td>SLES_523.86</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>2</td>
+          <td class="no">NO</td>
+          <td class="bold">NATIVE</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td class="bold underline">WRC 4: FIA World Rally Championship [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_523.89</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>16</td>
+          <td class="italic">Requires an Original Version + DNAS Bypass Code or a DNAS Bypass .ISO.</td>
+          <td class="bold underline">BYPASS REQ.</td>
+          <td>Requires original ISO + bypass code</td>
+        </tr>
+        <tr>
+          <td class="bold underline">WRC: Rally Evolved [PAL]</td>
+          <td class="yes">YES</td>
+          <td>Cristian or PSRewired</td>
+          <td>Sony</td>
+          <td>SCES_532.47</td>
+          <td class="pal">PAL (EU)</td>
+          <td class="no">NO</td>
+          <td>16</td>
+          <td>—</td>
+          <td class="bold underline">BYPASS REQ.</td>
+          <td>—</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="source-note">
+      <span class="bold">Source:</span> Excelsheet.ods (PS2 Online Community DNAS spreadsheet) — maintained at https://ps2online.com/<br>
+      <span class="bold">Notes:</span>
+      <ul style="margin: 6px 0 0 20px; padding: 0; color: var(--text-main);">
+        <li><span class="bold">NATIVE</span> = works with DNS alone, no bypass code required</li>
+        <li><span class="underline">BYPASS REQ.</span> = requires DNAS Bypass Code or DNAS Bypass .ISO</li>
+        <li><span class="bold">Cross-Region YES</span> = game accepts cross-region DNS connections</li>
+        <li><span class="no">Cross-Region NO</span> = same-region DNS only</li>
+        <li><span class="italic">Italics</span> in Players/Cooperative = value present in source spreadsheet</li>
+        <li>DNS Address column shows the hostname or IP the game connects to</li>
+      </ul>
+    </div>
+
+    <div class="void-note">
+      PAL / NTSC-J / NTSC-U/C (UK only) titles accepted. US &amp; Canada blocked at network level via Windscribe VPN IP geolocation. DNAS replacement server runs on VPN — not exposed to the public internet.
+    </div>
+
+    <div class="footer">
+      Palnet Eurozone (Co-op HOSTers) DNS Server &middot; Fantastical DNAS Replacement &middot; Self-funded, no donations accepted<br>
+      Hosted &amp; managed by Markhoss &middot; — Marian Ferenc &middot; Status: Upcoming
+    </div>
+  </main>
+
+</body>
+</html>
